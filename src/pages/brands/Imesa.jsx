@@ -44,14 +44,14 @@ export default function Imesa() {
       </div>
 
       {/* ── 1. Hero Section with Video (Pure clean video, NO overlaid text or buttons per user requirement) ── */}
-      <section className="relative w-full h-[75vh] sm:h-[85vh] min-h-[480px] sm:min-h-[600px] flex flex-col justify-center overflow-hidden bg-gradient-to-br from-slate-950 via-[#0d447b] to-slate-900 pt-16 sm:pt-20 group">
+      <section className="relative w-full mt-[80px] aspect-video max-h-[calc(100vh-80px)] flex flex-col justify-center overflow-hidden bg-slate-950 group">
         <video
           autoPlay
           loop
           muted={isMuted}
           playsInline
           preload="auto"
-          className="absolute inset-0 w-full h-full object-cover opacity-95 transition-opacity duration-700"
+          className="w-full h-full object-contain opacity-95 transition-opacity duration-700"
         >
           <source src={imesaHeroVideo} type="video/mp4" />
         </video>
@@ -59,7 +59,7 @@ export default function Imesa() {
         {/* Audio Toggle Button */}
         <button 
           onClick={() => setIsMuted(!isMuted)}
-          className="absolute bottom-6 right-6 sm:bottom-8 sm:right-8 z-20 p-3.5 sm:p-4 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-sm border border-white/20 text-white shadow-lg transition-all duration-300 opacity-90 sm:opacity-0 sm:group-hover:opacity-100"
+          className="absolute bottom-4 right-4 sm:bottom-8 sm:right-8 z-20 p-3 sm:p-4 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-sm border border-white/20 text-white shadow-lg transition-all duration-300 opacity-90 sm:opacity-0 sm:group-hover:opacity-100"
           aria-label={isMuted ? "Unmute video" : "Mute video"}
         >
           {isMuted ? <VolumeX className="w-5 h-5 sm:w-6 sm:h-6" /> : <Volume2 className="w-5 h-5 sm:w-6 sm:h-6" />}

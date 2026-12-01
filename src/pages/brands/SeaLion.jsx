@@ -136,10 +136,15 @@ export default function SeaLion() {
 
   return (
     <div className="w-full min-h-screen bg-white font-sans text-slate-800">
-      <Navbar /><div className="absolute top-[100px] left-8 lg:left-16 z-50"><Link to="/brands" className="inline-flex items-center gap-2 text-white/80 hover:text-white transition-colors font-medium text-sm bg-black/20 backdrop-blur-md px-4 py-2 rounded-full border border-white/10"><ArrowLeft className="w-4 h-4" /> Back to Brands</Link></div>
+      <Navbar />
+      <div className="absolute top-[85px] sm:top-[100px] left-4 sm:left-8 lg:left-16 z-50">
+        <Link to="/brands" className="inline-flex items-center gap-2 text-white/85 hover:text-white transition-colors font-medium text-xs sm:text-sm bg-black/30 backdrop-blur-md px-3.5 py-2 sm:px-4 sm:py-2 rounded-full border border-white/15 shadow-sm">
+          <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" /> Back to Brands
+        </Link>
+      </div>
 
       {/* ── 1. Hero Section ── */}
-      <section className="relative w-full h-[85vh] min-h-[600px] flex flex-col justify-center overflow-hidden bg-[#0A0A0A] pt-20 group">
+      <section className="relative w-full mt-[80px] aspect-video max-h-[calc(100vh-80px)] flex flex-col justify-center overflow-hidden bg-[#0A0A0A] group">
         {/* Background Video */}
         <video 
           ref={videoRef}
@@ -147,7 +152,8 @@ export default function SeaLion() {
           loop 
           muted 
           playsInline 
-          className="absolute inset-0 w-full h-full object-cover opacity-90"
+          preload="auto"
+          className="w-full h-full object-contain opacity-95"
         >
           <source src={sealionCorporateVideo} type="video/mp4" />
         </video>
@@ -155,16 +161,16 @@ export default function SeaLion() {
         {/* Mute Toggle Button */}
         <button
           onClick={toggleMute}
-          className="absolute bottom-8 right-8 z-20 p-4 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-sm border border-white/20 text-white shadow-lg transition-all duration-300 opacity-0 group-hover:opacity-100"
+          className="absolute bottom-3 right-3 sm:bottom-8 sm:right-8 z-20 p-2.5 sm:p-4 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-sm border border-white/20 text-white shadow-lg transition-all duration-300 opacity-90 sm:opacity-0 sm:group-hover:opacity-100"
           aria-label={isMuted ? "Unmute video" : "Mute video"}
         >
-          {isMuted ? <VolumeX className="w-6 h-6" /> : <Volume2 className="w-6 h-6" />}
+          {isMuted ? <VolumeX className="w-4 h-4 sm:w-6 sm:h-6" /> : <Volume2 className="w-4 h-4 sm:w-6 sm:h-6" />}
         </button>
         
       </section>
 
       {/* ── 2. About Section ── */}
-      <section className="w-full py-24 bg-white relative">
+      <section className="w-full py-12 sm:py-24 bg-white relative">
         <div className="max-w-7xl mx-auto px-8 lg:px-16 grid grid-cols-1 lg:grid-cols-12 gap-16 lg:gap-20 items-center">
           
           {/* Text Content */}
