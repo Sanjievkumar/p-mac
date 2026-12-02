@@ -89,7 +89,7 @@ export default function Footer() {
                   <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center shrink-0 group-hover:bg-[#e31e24] transition-colors duration-300">
                     <Mail className="w-4 h-4 text-[#e31e24] group-hover:text-white transition-colors duration-300" />
                   </div>
-                  <p>senthil@cleanpromac.com</p>
+                  <p>senthil@promactech.com</p>
                 </div>
               </div>
           </div>

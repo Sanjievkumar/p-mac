@@ -297,8 +297,8 @@ export default function Contact() {
                     <h3 className="text-[10px] font-bold tracking-[0.2em] uppercase text-white/50 block mb-1">
                       Email Support
                     </h3>
-                    <a href="mailto:senthil@cleanpromac.com" className="text-sm sm:text-base font-semibold text-white hover:text-[#E31E24] transition-colors duration-300 truncate block">
-                      senthil@cleanpromac.com
+                    <a href="mailto:senthil@promactech.com" className="text-sm sm:text-base font-semibold text-white hover:text-[#E31E24] transition-colors duration-300 truncate block">
+                      senthil@promactech.com
                     </a>
                   </div>
                 </div>
