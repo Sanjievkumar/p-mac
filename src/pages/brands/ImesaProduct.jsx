@@ -5,10 +5,12 @@ import {
   ArrowLeft, ChevronRight, CheckCircle2, ShieldCheck, 
   FileText, Download, Mail, ExternalLink, Sparkles,
   Info, Cpu, Layers, Wind, Droplets, ArrowRight,
-  Maximize2, Tablet, Wifi, RotateCw, Flame, Thermometer, Search
+  Maximize2, Tablet, Wifi, RotateCw, Flame, Thermometer, Search,
+  Loader2, AlertCircle
 } from 'lucide-react';
 import Navbar from '../../components/Navbar';
 import Footer from '../../components/Footer';
+import { sendEnquiryEmail } from '../../utils/emailService';
 
 function getFeatureIcon(title = '') {
   const t = title.toLowerCase();
@@ -90,6 +92,15 @@ export default function ImesaProduct() {
   const [activeImage, setActiveImage] = useState(null);
   const [showInquiryModal, setShowInquiryModal] = useState(false);
   const [inquirySubmitted, setInquirySubmitted] = useState(false);
+  const [isSubmittingInquiry, setIsSubmittingInquiry] = useState(false);
+  const [inquiryError, setInquiryError] = useState('');
+  const [inquiryForm, setInquiryForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    message: '',
+    honeypot: '',
+  });
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -104,17 +115,67 @@ export default function ImesaProduct() {
 
   const product = IMESA_OFFICIAL_PRODUCTS[resolvedKey] || IMESA_OFFICIAL_PRODUCTS["imesa-lm-series"];
 
+  const openInquiryModal = () => {
+    setInquiryForm({
+      name: '',
+      email: '',
+      phone: '',
+      message: `Hello, please provide pricing, datasheet, and delivery timeline for ${product.title}.`,
+      honeypot: '',
+    });
+    setInquiryError('');
+    setInquirySubmitted(false);
+    setShowInquiryModal(true);
+  };
+
   // Displayed image (selected thumbnail or primary fallback)
   const currentImg = activeImage ? resolveAsset(activeImage) : product.primaryImg;
 
   // Contact form submission handler
-  const handleInquirySubmit = (e) => {
+  const handleInquirySubmit = async (e) => {
     e.preventDefault();
-    setInquirySubmitted(true);
-    setTimeout(() => {
-      setShowInquiryModal(false);
-      setInquirySubmitted(false);
-    }, 2500);
+    if (isSubmittingInquiry) return;
+
+    setIsSubmittingInquiry(true);
+    setInquiryError('');
+
+    try {
+      await sendEnquiryEmail({
+        subject: `[Promac Website] IMESA Inquiry: ${product.title} - ${inquiryForm.name.trim()}`,
+        replyTo: inquiryForm.email.trim(),
+        honeypot: inquiryForm.honeypot,
+        payload: {
+          Brand: 'IMESA',
+          Product: product.title,
+          Series: product.seriesName,
+          Name: inquiryForm.name.trim(),
+          Email: inquiryForm.email.trim(),
+          Phone: inquiryForm.phone.trim() || 'Not provided',
+          Message: inquiryForm.message.trim(),
+          Source: 'IMESA Product Modal',
+        },
+      });
+
+      setInquirySubmitted(true);
+      setTimeout(() => {
+        setShowInquiryModal(false);
+        setInquirySubmitted(false);
+        setInquiryForm({
+          name: '',
+          email: '',
+          phone: '',
+          message: `Hello, please provide pricing, datasheet, and delivery timeline for ${product.title}.`,
+          honeypot: '',
+        });
+      }, 2500);
+    } catch (err) {
+      setInquiryError(
+        err.message ||
+          'Failed to send technical request. Please email senthil@promactech.com directly.'
+      );
+    } finally {
+      setIsSubmittingInquiry(false);
+    }
   };
 
   return (
@@ -265,7 +326,7 @@ export default function ImesaProduct() {
               {/* Action Buttons (Request Info / View Technical Specs) */}
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 pt-5 border-t border-slate-100">
                 <button 
-                  onClick={() => setShowInquiryModal(true)}
+                  onClick={openInquiryModal}
                   className="bg-[#0d447b] hover:bg-[#093560] text-white py-3.5 px-7 rounded-xl font-bold text-sm tracking-wide shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2.5 cursor-pointer"
                 >
                   <Mail className="w-5 h-5" />
@@ -578,7 +639,7 @@ export default function ImesaProduct() {
                 </p>
               </div>
               <button 
-                onClick={() => setShowInquiryModal(true)}
+                onClick={openInquiryModal}
                 className="bg-[#0d447b] hover:bg-[#093560] text-white py-4 px-8 sm:px-10 rounded-xl font-bold text-sm sm:text-base tracking-wide shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2.5 shrink-0 w-full sm:w-auto cursor-pointer"
               >
                 <Download className="w-5 h-5" /> Download Official Datasheet
@@ -604,7 +665,7 @@ export default function ImesaProduct() {
                 </p>
               </div>
               <button 
-                onClick={() => setShowInquiryModal(true)}
+                onClick={openInquiryModal}
                 className="inline-flex items-center gap-2 text-[#0d447b] font-bold text-sm sm:text-base hover:underline"
               >
                 Contact us <ChevronRight className="w-4 h-4" />
@@ -678,24 +739,85 @@ export default function ImesaProduct() {
                 </div>
               ) : (
                 <form onSubmit={handleInquirySubmit} className="space-y-3.5 sm:space-y-4">
+                  <input
+                    type="text"
+                    name="_honey"
+                    value={inquiryForm.honeypot}
+                    onChange={(e) => setInquiryForm((prev) => ({ ...prev, honeypot: e.target.value }))}
+                    className="hidden"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                  />
                   <div>
                     <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Your Name *</label>
-                    <input required type="text" className="w-full border border-slate-200 rounded-lg px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#0d447b]" placeholder="John Doe" />
+                    <input
+                      required
+                      type="text"
+                      name="name"
+                      value={inquiryForm.name}
+                      onChange={(e) => setInquiryForm((prev) => ({ ...prev, name: e.target.value }))}
+                      disabled={isSubmittingInquiry}
+                      className="w-full border border-slate-200 rounded-lg px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#0d447b] disabled:opacity-60"
+                      placeholder="John Doe"
+                    />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Business Email *</label>
-                    <input required type="email" className="w-full border border-slate-200 rounded-lg px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#0d447b]" placeholder="john@company.com" />
+                    <input
+                      required
+                      type="email"
+                      name="email"
+                      value={inquiryForm.email}
+                      onChange={(e) => setInquiryForm((prev) => ({ ...prev, email: e.target.value }))}
+                      disabled={isSubmittingInquiry}
+                      className="w-full border border-slate-200 rounded-lg px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#0d447b] disabled:opacity-60"
+                      placeholder="john@company.com"
+                    />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Phone Number</label>
-                    <input type="tel" className="w-full border border-slate-200 rounded-lg px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#0d447b]" placeholder="+91 ..." />
+                    <input
+                      type="tel"
+                      name="phone"
+                      value={inquiryForm.phone}
+                      onChange={(e) => setInquiryForm((prev) => ({ ...prev, phone: e.target.value }))}
+                      disabled={isSubmittingInquiry}
+                      className="w-full border border-slate-200 rounded-lg px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#0d447b] disabled:opacity-60"
+                      placeholder="+91 ..."
+                    />
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-slate-600 uppercase mb-1">Message / Requirements</label>
-                    <textarea rows="3" defaultValue={`Hello, please provide pricing, datasheet, and delivery timeline for ${product.title}.`} className="w-full border border-slate-200 rounded-lg px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#0d447b]" />
+                    <textarea
+                      rows="3"
+                      name="message"
+                      required
+                      value={inquiryForm.message}
+                      onChange={(e) => setInquiryForm((prev) => ({ ...prev, message: e.target.value }))}
+                      disabled={isSubmittingInquiry}
+                      className="w-full border border-slate-200 rounded-lg px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#0d447b] disabled:opacity-60"
+                    />
                   </div>
-                  <button type="submit" className="w-full bg-[#0d447b] hover:bg-[#093560] text-white py-3 sm:py-3.5 rounded-lg font-bold text-xs sm:text-sm tracking-wide shadow-md transition-colors">
-                    Send Technical Request
+                  {inquiryError && (
+                    <div className="rounded-lg bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700 flex items-start gap-2">
+                      <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                      <span>{inquiryError}</span>
+                    </div>
+                  )}
+                  <button
+                    type="submit"
+                    disabled={isSubmittingInquiry}
+                    className="w-full bg-[#0d447b] hover:bg-[#093560] text-white py-3 sm:py-3.5 rounded-lg font-bold text-xs sm:text-sm tracking-wide shadow-md transition-colors disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                  >
+                    {isSubmittingInquiry ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        Sending Technical Request...
+                      </>
+                    ) : (
+                      'Send Technical Request'
+                    )}
                   </button>
                 </form>
               )}

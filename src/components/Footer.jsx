@@ -1,9 +1,40 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import { MapPin, Phone, Mail } from 'lucide-react';
+import { MapPin, Phone, Mail, CheckCircle2, Loader2 } from 'lucide-react';
 import promacLogo from '../assets/promac-logo.png';
+import { sendEnquiryEmail } from '../utils/emailService';
 
 export default function Footer() {
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [newsletterHoney, setNewsletterHoney] = useState('');
+  const [newsletterStatus, setNewsletterStatus] = useState('idle');
+  const [newsletterError, setNewsletterError] = useState('');
+
+  const handleNewsletterSubmit = async (e) => {
+    e.preventDefault();
+    if (!newsletterEmail.trim() || newsletterStatus === 'submitting') return;
+
+    setNewsletterStatus('submitting');
+    setNewsletterError('');
+
+    try {
+      await sendEnquiryEmail({
+        subject: '[Promac Website] Engineering Updates Subscription',
+        replyTo: newsletterEmail.trim(),
+        honeypot: newsletterHoney,
+        payload: {
+          Email: newsletterEmail.trim(),
+          Type: 'Engineering Updates Newsletter Subscription',
+        },
+      });
+      setNewsletterStatus('success');
+      setNewsletterEmail('');
+    } catch (err) {
+      setNewsletterStatus('error');
+      setNewsletterError(err.message || 'Subscription failed. Please try again.');
+    }
+  };
   const quickLinks = [
     { name: 'Home', path: '/' },
     { name: 'About', path: '/about' },
@@ -85,12 +116,15 @@ export default function Footer() {
                     +91 95663 40888
                   </p>
                 </div>
-                <div className="flex items-center gap-4 group cursor-pointer hover:text-white transition-colors duration-300">
+                <a
+                  href="mailto:senthil@promactech.com"
+                  className="flex items-center gap-4 group cursor-pointer hover:text-white transition-colors duration-300"
+                >
                   <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center shrink-0 group-hover:bg-[#e31e24] transition-colors duration-300">
                     <Mail className="w-4 h-4 text-[#e31e24] group-hover:text-white transition-colors duration-300" />
                   </div>
                   <p>senthil@promactech.com</p>
-                </div>
+                </a>
               </div>
           </div>
 
@@ -99,19 +133,54 @@ export default function Footer() {
             <h3 className="text-lg font-bold tracking-widest text-white mb-6 font-display uppercase">
               ENGINEERING UPDATES
             </h3>
-            <form className="flex flex-col gap-3" onSubmit={(e) => e.preventDefault()}>
+            <form className="flex flex-col gap-3" onSubmit={handleNewsletterSubmit}>
+              <input
+                type="text"
+                name="_honey"
+                value={newsletterHoney}
+                onChange={(e) => setNewsletterHoney(e.target.value)}
+                className="hidden"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+              />
               <input 
                 type="email" 
+                value={newsletterEmail}
+                onChange={(e) => {
+                  setNewsletterEmail(e.target.value);
+                  if (newsletterStatus !== 'idle') setNewsletterStatus('idle');
+                }}
                 placeholder="Enter your email address" 
-                className="w-full bg-[#00284d] border border-white/10 text-white rounded-md px-4 py-3 text-sm outline-none focus:border-[#e31e24] focus:bg-[#003366] transition-colors"
+                disabled={newsletterStatus === 'submitting'}
+                className="w-full bg-[#00284d] border border-white/10 text-white rounded-md px-4 py-3 text-sm outline-none focus:border-[#e31e24] focus:bg-[#003366] transition-colors disabled:opacity-60"
                 required
               />
               <button 
                 type="submit"
-                className="w-full bg-[#e31e24] text-white font-bold tracking-widest uppercase text-xs px-4 py-3.5 rounded-md transition-all duration-300 hover:bg-[#ff362e] hover:shadow-[0_0_20px_rgba(227,30,36,0.6)] active:scale-[0.98]"
+                disabled={newsletterStatus === 'submitting'}
+                className="w-full bg-[#e31e24] text-white font-bold tracking-widest uppercase text-xs px-4 py-3.5 rounded-md transition-all duration-300 hover:bg-[#ff362e] hover:shadow-[0_0_20px_rgba(227,30,36,0.6)] active:scale-[0.98] disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                Subscribe
+                {newsletterStatus === 'submitting' ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Subscribing...
+                  </>
+                ) : (
+                  'Subscribe'
+                )}
               </button>
+              {newsletterStatus === 'success' && (
+                <p className="text-xs text-emerald-400 flex items-center gap-1.5 font-medium text-left">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  Subscribed! Thank you for joining.
+                </p>
+              )}
+              {newsletterStatus === 'error' && (
+                <p className="text-xs text-red-400 font-medium text-left">
+                  {newsletterError}
+                </p>
+              )}
             </form>
           </div>
 

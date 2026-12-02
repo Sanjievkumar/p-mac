@@ -1,8 +1,9 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { MapPin, Phone, Mail, ArrowRight, ExternalLink } from 'lucide-react';
+import { MapPin, Phone, Mail, ArrowRight, ExternalLink, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import { sendEnquiryEmail } from '../utils/emailService';
 
 /* ─────────────────────────────────────────────
    3D Tilt Card Component
@@ -73,11 +74,12 @@ function TiltCard({ children, className }) {
 /* ─────────────────────────────────────────────
    Magnetic Button Component
 ───────────────────────────────────────────── */
-function MagneticButton({ children, onClick, className = '' }) {
+function MagneticButton({ children, onClick, className = '', type = 'submit', disabled = false }) {
   const ref = useRef(null);
   const [position, setPosition] = useState({ x: 0, y: 0 });
 
   const handleMouse = (e) => {
+    if (disabled || !ref.current) return;
     const { clientX, clientY } = e;
     const { height, width, left, top } = ref.current.getBoundingClientRect();
     const middleX = clientX - (left + width / 2);
@@ -92,6 +94,8 @@ function MagneticButton({ children, onClick, className = '' }) {
   return (
     <motion.button
       ref={ref}
+      type={type}
+      disabled={disabled}
       onMouseMove={handleMouse}
       onMouseLeave={reset}
       animate={{ x: position.x, y: position.y }}
@@ -107,16 +111,19 @@ function MagneticButton({ children, onClick, className = '' }) {
 /* ─────────────────────────────────────────────
    Floating Label Input Component (Light Theme)
 ───────────────────────────────────────────── */
-function FloatingInput({ type, id, label, isTextarea = false }) {
+function FloatingInput({ type, id, label, value, onChange, disabled = false, required = true, isTextarea = false }) {
   return (
     <div className="relative z-0 w-full group">
       {isTextarea ? (
         <textarea
           name={id}
           id={id}
-          className="block py-3 px-0 w-full text-lg text-[#0a0a0a] bg-transparent border-0 border-b-2 border-slate-200 appearance-none focus:outline-none focus:ring-0 focus:border-[#E31E24] peer resize-none transition-colors duration-300"
+          value={value}
+          onChange={onChange}
+          disabled={disabled}
+          className="block py-3 px-0 w-full text-lg text-[#0a0a0a] bg-transparent border-0 border-b-2 border-slate-200 appearance-none focus:outline-none focus:ring-0 focus:border-[#E31E24] peer resize-none transition-colors duration-300 disabled:opacity-60"
           placeholder=" "
-          required
+          required={required}
           rows="3"
         />
       ) : (
@@ -124,9 +131,12 @@ function FloatingInput({ type, id, label, isTextarea = false }) {
           type={type}
           name={id}
           id={id}
-          className="block py-3 px-0 w-full text-lg text-[#0a0a0a] bg-transparent border-0 border-b-2 border-slate-200 appearance-none focus:outline-none focus:ring-0 focus:border-[#E31E24] peer transition-colors duration-300"
+          value={value}
+          onChange={onChange}
+          disabled={disabled}
+          className="block py-3 px-0 w-full text-lg text-[#0a0a0a] bg-transparent border-0 border-b-2 border-slate-200 appearance-none focus:outline-none focus:ring-0 focus:border-[#E31E24] peer transition-colors duration-300 disabled:opacity-60"
           placeholder=" "
-          required
+          required={required}
         />
       )}
       <label
@@ -139,13 +149,77 @@ function FloatingInput({ type, id, label, isTextarea = false }) {
   );
 }
 
+const SUBJECT_LABELS = {
+  sales: 'Sales Inquiry',
+  support: 'Technical Support',
+  amc: 'AMC & Lifecycle Support',
+  other: 'General Inquiry',
+};
+
 /* ─────────────────────────────────────────────
    Main Contact Page
 ───────────────────────────────────────────── */
 export default function Contact() {
+  const [formData, setFormData] = useState({
+    firstName: '',
+    mobileNumber: '',
+    emailAddress: '',
+    subject: '',
+    message: '',
+    honeypot: '',
+  });
+  const [submitStatus, setSubmitStatus] = useState('idle'); // 'idle' | 'submitting' | 'success' | 'error'
+  const [errorMessage, setErrorMessage] = useState('');
+
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
+
+  const handleFieldChange = (field) => (e) => {
+    setFormData((prev) => ({ ...prev, [field]: e.target.value }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (submitStatus === 'submitting') return;
+
+    setSubmitStatus('submitting');
+    setErrorMessage('');
+
+    const subjectLabel = SUBJECT_LABELS[formData.subject] || 'Website Inquiry';
+
+    try {
+      await sendEnquiryEmail({
+        subject: `[Promac Website] ${subjectLabel} - ${formData.firstName.trim()}`,
+        replyTo: formData.emailAddress.trim(),
+        honeypot: formData.honeypot,
+        payload: {
+          Name: formData.firstName.trim(),
+          Phone: formData.mobileNumber.trim(),
+          Email: formData.emailAddress.trim(),
+          Subject: subjectLabel,
+          Message: formData.message.trim(),
+          Source: 'Contact Us Page',
+        },
+      });
+
+      setSubmitStatus('success');
+      setFormData({
+        firstName: '',
+        mobileNumber: '',
+        emailAddress: '',
+        subject: '',
+        message: '',
+        honeypot: '',
+      });
+    } catch (err) {
+      setSubmitStatus('error');
+      setErrorMessage(
+        err.message ||
+          'Failed to send enquiry. Please email senthil@promactech.com directly.'
+      );
+    }
+  };
 
   // Framer Motion Variants for Staggered Form Entrance
   const containerVariants = {
@@ -327,67 +401,158 @@ export default function Contact() {
                 </p>
               </div>
 
-              <motion.form 
-                variants={containerVariants}
-                initial="hidden"
-                animate="show"
-                className="relative z-10 space-y-8" 
-                onSubmit={(e) => e.preventDefault()}
-              >
-                <div className="grid md:grid-cols-2 gap-8 md:gap-8">
-                  <motion.div variants={itemVariants} className="w-full">
-                    <FloatingInput type="text" id="firstName" label="First Name" />
-                  </motion.div>
-                  <motion.div variants={itemVariants} className="w-full">
-                    <FloatingInput type="tel" id="mobileNumber" label="Mobile Number" />
-                  </motion.div>
-                </div>
-                
-                <motion.div variants={itemVariants} className="w-full">
-                  <FloatingInput type="email" id="emailAddress" label="Email Address" />
-                </motion.div>
-
-                {/* Custom Styled Select Box */}
-                <motion.div variants={itemVariants} className="relative z-0 w-full group">
-                  <select
-                    id="subject"
-                    name="subject"
-                    className="block py-3 px-0 w-full text-lg text-[#0a0a0a] bg-transparent border-0 border-b-2 border-slate-200 appearance-none focus:outline-none focus:ring-0 focus:border-[#E31E24] peer cursor-pointer transition-colors duration-300"
-                    required
-                    defaultValue=""
-                  >
-                    <option value="" disabled className="text-slate-400">Select Subject</option>
-                    <option value="sales" className="text-[#0a0a0a]">Sales Inquiry</option>
-                    <option value="support" className="text-[#0a0a0a]">Technical Support</option>
-                    <option value="amc" className="text-[#0a0a0a]">AMC & Lifecycle Support</option>
-                    <option value="other" className="text-[#0a0a0a]">Other</option>
-                  </select>
-                  <label
-                    htmlFor="subject"
-                    className="peer-focus:font-bold absolute text-sm text-slate-400 duration-300 transform -translate-y-6 scale-75 top-3 -z-10 origin-[0] peer-focus:left-0 peer-focus:text-[#E31E24]"
-                  >
-                    Subject
-                  </label>
-                  <div className="absolute right-0 bottom-4 pointer-events-none text-slate-400 peer-focus:text-[#E31E24] transition-colors">
-                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                    </svg>
+              {submitStatus === 'success' ? (
+                <div className="relative z-10 py-10 text-center flex flex-col items-center justify-center space-y-5">
+                  <div className="w-16 h-16 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center">
+                    <CheckCircle2 className="w-9 h-9 text-emerald-600" />
                   </div>
-                </motion.div>
+                  <div className="space-y-2 max-w-md">
+                    <h3 className="text-2xl font-bold text-[#001F3F]">Inquiry Received</h3>
+                    <p className="text-slate-600 text-sm sm:text-base text-center">
+                      Thank you for reaching out. Your enquiry has been sent to our team at{' '}
+                      <span className="font-semibold text-[#001F3F]">senthil@promactech.com</span>, and we will get back to you within 24–48 hours.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSubmitStatus('idle')}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#001F3F] px-6 py-3 text-xs font-bold tracking-widest uppercase text-white hover:bg-[#0B4F8A] transition-colors"
+                  >
+                    Send Another Inquiry
+                  </button>
+                </div>
+              ) : (
+                <motion.form 
+                  variants={containerVariants}
+                  initial="hidden"
+                  animate="show"
+                  className="relative z-10 space-y-8" 
+                  onSubmit={handleSubmit}
+                >
+                  <input
+                    type="text"
+                    name="_honey"
+                    value={formData.honeypot}
+                    onChange={handleFieldChange('honeypot')}
+                    className="hidden"
+                    tabIndex={-1}
+                    autoComplete="off"
+                    aria-hidden="true"
+                  />
 
-                <motion.div variants={itemVariants} className="w-full">
-                  <FloatingInput isTextarea={true} id="message" label="Your Message" />
-                </motion.div>
+                  <div className="grid md:grid-cols-2 gap-8 md:gap-8">
+                    <motion.div variants={itemVariants} className="w-full">
+                      <FloatingInput
+                        type="text"
+                        id="firstName"
+                        label="First Name"
+                        value={formData.firstName}
+                        onChange={handleFieldChange('firstName')}
+                        disabled={submitStatus === 'submitting'}
+                      />
+                    </motion.div>
+                    <motion.div variants={itemVariants} className="w-full">
+                      <FloatingInput
+                        type="tel"
+                        id="mobileNumber"
+                        label="Mobile Number"
+                        value={formData.mobileNumber}
+                        onChange={handleFieldChange('mobileNumber')}
+                        disabled={submitStatus === 'submitting'}
+                      />
+                    </motion.div>
+                  </div>
+                  
+                  <motion.div variants={itemVariants} className="w-full">
+                    <FloatingInput
+                      type="email"
+                      id="emailAddress"
+                      label="Email Address"
+                      value={formData.emailAddress}
+                      onChange={handleFieldChange('emailAddress')}
+                      disabled={submitStatus === 'submitting'}
+                    />
+                  </motion.div>
 
-                <motion.div variants={itemVariants} className="pt-6">
-                  <MagneticButton className="group relative w-full overflow-hidden rounded-full bg-[#E31E24] px-8 py-5 text-center font-black tracking-widest text-white uppercase transition-all hover:bg-[#c4151b] hover:shadow-[0_15px_40px_rgba(227,30,36,0.3)] focus:outline-none">
-                    <span className="relative z-10 flex items-center justify-center gap-3">
-                      Submit Inquiry
-                      <ArrowRight className="w-5 h-5 group-hover:translate-x-2 transition-transform duration-300" />
-                    </span>
-                  </MagneticButton>
-                </motion.div>
-              </motion.form>
+                  {/* Custom Styled Select Box */}
+                  <motion.div variants={itemVariants} className="relative z-0 w-full group">
+                    <select
+                      id="subject"
+                      name="subject"
+                      value={formData.subject}
+                      onChange={handleFieldChange('subject')}
+                      disabled={submitStatus === 'submitting'}
+                      className="block py-3 px-0 w-full text-lg text-[#0a0a0a] bg-transparent border-0 border-b-2 border-slate-200 appearance-none focus:outline-none focus:ring-0 focus:border-[#E31E24] peer cursor-pointer transition-colors duration-300 disabled:opacity-60"
+                      required
+                    >
+                      <option value="" disabled className="text-slate-400">Select Subject</option>
+                      <option value="sales" className="text-[#0a0a0a]">Sales Inquiry</option>
+                      <option value="support" className="text-[#0a0a0a]">Technical Support</option>
+                      <option value="amc" className="text-[#0a0a0a]">AMC & Lifecycle Support</option>
+                      <option value="other" className="text-[#0a0a0a]">Other</option>
+                    </select>
+                    <label
+                      htmlFor="subject"
+                      className="peer-focus:font-bold absolute text-sm text-slate-400 duration-300 transform -translate-y-6 scale-75 top-3 -z-10 origin-[0] peer-focus:left-0 peer-focus:text-[#E31E24]"
+                    >
+                      Subject
+                    </label>
+                    <div className="absolute right-0 bottom-4 pointer-events-none text-slate-400 peer-focus:text-[#E31E24] transition-colors">
+                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </div>
+                  </motion.div>
+
+                  <motion.div variants={itemVariants} className="w-full">
+                    <FloatingInput
+                      isTextarea={true}
+                      id="message"
+                      label="Your Message"
+                      value={formData.message}
+                      onChange={handleFieldChange('message')}
+                      disabled={submitStatus === 'submitting'}
+                    />
+                  </motion.div>
+
+                  {submitStatus === 'error' && (
+                    <div className="rounded-2xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700 flex items-start gap-2.5 text-left">
+                      <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+                      <div>
+                        <p className="font-semibold text-left">{errorMessage}</p>
+                        <p className="text-xs text-red-600 mt-1 text-left">
+                          You can also email us directly at{' '}
+                          <a href="mailto:senthil@promactech.com" className="underline font-semibold">
+                            senthil@promactech.com
+                          </a>.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  <motion.div variants={itemVariants} className="pt-6">
+                    <MagneticButton
+                      type="submit"
+                      disabled={submitStatus === 'submitting'}
+                      className="group relative w-full overflow-hidden rounded-full bg-[#E31E24] px-8 py-5 text-center font-black tracking-widest text-white uppercase transition-all hover:bg-[#c4151b] hover:shadow-[0_15px_40px_rgba(227,30,36,0.3)] focus:outline-none disabled:opacity-70 disabled:cursor-not-allowed"
+                    >
+                      <span className="relative z-10 flex items-center justify-center gap-3">
+                        {submitStatus === 'submitting' ? (
+                          <>
+                            <Loader2 className="w-5 h-5 animate-spin" />
+                            Sending Inquiry...
+                          </>
+                        ) : (
+                          <>
+                            Submit Inquiry
+                            <ArrowRight className="w-5 h-5 group-hover:translate-x-2 transition-transform duration-300" />
+                          </>
+                        )}
+                      </span>
+                    </MagneticButton>
+                  </motion.div>
+                </motion.form>
+              )}
             </motion.div>
           </TiltCard>
           
